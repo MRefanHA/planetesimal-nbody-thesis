@@ -29,7 +29,6 @@ import numpy as np
 
 G = 4 * np.pi ** 2                      # AU^3 / (Msun yr^2)
 AUYR_TO_MS = 1.495978707e11 / 3.15576e7
-MSUN_TO_MEARTH = 332946.0487
 
 
 def load_run(d):
@@ -115,7 +114,7 @@ def main():
     print("3. NUMBER OF BODIES WITH m >= 10 m0")
     print("=" * 78)
     for r in runs:
-        m0 = r["series"][0]["m_max_mearth"] / MSUN_TO_MEARTH
+        m0 = r["cfg"]["m_particle_msun"]
         mf = r["final"]["mass"]
         big = int((mf >= 10 * m0 * (1 - 1e-9)).sum())
         hist = []
