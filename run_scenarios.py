@@ -20,7 +20,6 @@ import json
 import os
 import sys
 import time
-from dataclasses import replace
 
 
 def _find_project_root(start_file):
@@ -102,19 +101,13 @@ def feasibility_report(base: SimConfig):
           + (f" (accrete only if v_rel < "
              f"{base.merge_velocity_factor:g} v_esc)"
              if base.merge_criterion == "velocity"
-             else " (PERFECT MERGING: every impact accretes)"))
+             else " (perfect merging, every impact accretes)"))
     if base.merge_criterion == "always":
-        print("  !! NOTE: with a giant planet present, most impacts exceed")
-        print("     the escape velocity and would fragment in reality.")
-        print("     Perfect merging will overstate growth in Scenarios 3")
-        print("     and 4. Run --merge-criterion velocity for comparison.")
+        print("  Perfect merging includes high-speed impacts. Compare with --merge-criterion velocity.")
     print(f"drag stopping time t_s      : {ts:.3e} yr  "
           f"(t_s / t_end = {ts / base.t_end:.1f})")
     if ts > 5 * base.t_end:
-        print("  !! WARNING: gas drag cannot act on this body size within")
-        print("     t_end. Scenario 2 will be indistinguishable from")
-        print("     Scenario 1. Either report that as a quantified null")
-        print("     result, raise --gas-boost, or move the annulus inward.")
+        print("  Long stopping time suggests weak local damping. Compare S1 and S2 directly.")
     import numpy as np
     v_ran = np.sqrt(base.e_rms ** 2 + base.i_rms ** 2) * np.sqrt(u.G)
     t_enc = base.h_reduced / v_ran
@@ -125,12 +118,12 @@ def feasibility_report(base: SimConfig):
         print("     crossing time. Close encounters will be under-resolved")
         print("     and the swarm will be heated numerically. Raise --spo")
         print("     and confirm with benchmarks.py B4.")
-    if base.planet_on or True:
-        for p, q in ((2, 1), (3, 1), (5, 2), (3, 2)):
-            a_res = base.a_planet * (q / p) ** (2.0 / 3.0)
-            if base.a_in < a_res < base.a_out:
-                print(f"giant-planet {p}:{q} resonance  : "
-                      f"{a_res:.4f} AU  (inside the annulus)")
+    # Show nominal resonance locations for the comparison scenarios.
+    for p, q in ((2, 1), (3, 1), (5, 2), (3, 2)):
+        a_res = base.a_planet * (q / p) ** (2.0 / 3.0)
+        if base.a_in < a_res < base.a_out:
+            print(f"giant planet {p}:{q} resonance  : "
+                  f"{a_res:.4f} AU  (inside the annulus)")
     print("=" * 74)
     print()
 
@@ -159,7 +152,7 @@ def main():
     ap.add_argument("--merge-criterion", default="velocity",
                     choices=["always", "velocity"],
                     help="'always' = perfect merging (every impact accretes); "
-                         "'velocity' = accrete only when v_rel < v_esc")
+                         "'velocity' = velocity-dependent merging (v_rel < factor * v_esc)")
     ap.add_argument("--merge-velocity-factor", type=float, default=1.0,
                     help="accrete when v_rel < factor * v_esc")
     ap.add_argument("--theta", type=float, default=0.5,

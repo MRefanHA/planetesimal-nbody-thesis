@@ -159,7 +159,7 @@ def make_planetesimals(cfg: SimConfig, verbose=False):
 
 
 def make_giant_planet(cfg: SimConfig):
-    """Giant-planet state vector (Scenarios 3 and 4).
+    """State vector of the giant planet (Scenarios 3 and 4).
 
     Placed at pericentre on the +x axis with omega = Omega = 0, following the
     convention of Guo & Kokubo (2021) Section 2.1.

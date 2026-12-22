@@ -29,9 +29,9 @@ from .orbits import state_to_elements    # noqa: E402
 
 SCENARIO_LABELS = {
     "S1_gravity_only": "S1: gravity only",
-    "S2_gas": "S2: + nebular gas",
+    "S2_gas": "S2: + gas drag",
     "S3_planet": "S3: + giant planet",
-    "S4_gas_planet": "S4: + gas and giant planet",
+    "S4_gas_planet": "S4: + gas drag and giant planet",
 }
 SCENARIO_COLOURS = {
     "S1_gravity_only": "#000000",
@@ -328,7 +328,7 @@ def comparison_table(runs):
         s0 = r["series"][0]
         m_final = s["m_max_mearth"]
         # time to reach 10x the initial particle mass, the simplest
-        # scenario-independent definition of a "protoplanet formation time"
+        # scenario-independent definition of the first recorded protoplanet seed
         target = 10.0 * s0["m_max_mearth"]
         t10 = np.nan
         for x in r["series"]:
@@ -340,6 +340,7 @@ def comparison_table(runs):
                    rejected=s.get("n_rejected", 0),
                    disruptive_frac=s.get("disruptive_frac", 0.0),
                    m_max_mearth=m_final,
+                   m_max_over_m0=m_final / s0["m_max_mearth"],
                    t_10x_yr=t10, e_rms_end=s["e_rms"],
                    i_rms_end=s["i_rms"], v_disp_ms=s["v_disp_ms"],
                    n_unbound=s["n_unbound"],
@@ -357,7 +358,7 @@ def comparison_table(runs):
 
     hdr = (f"{'scenario':<20} {'N_end':>6} {'acc':>5} {'disr':>5} "
            f"{'disr%':>6} {'Mmax(Me)':>11} "
-           f"{'Mmax/S1':>8} {'t(10x)/yr':>10} {'e_rms':>10} "
+           f"{'Mmax/m0':>9} {'Mmax/S1':>8} {'t(10x)/yr':>10} {'e_rms':>10} "
            f"{'vdisp m/s':>10}")
     lines = [hdr, "-" * len(hdr)]
     for row in rows:
@@ -365,6 +366,7 @@ def comparison_table(runs):
             f"{row['scenario']:<20} {row['N_end']:>6} {row['collisions']:>5} "
             f"{row['rejected']:>5} {100*row['disruptive_frac']:>5.1f}% "
             f"{row['m_max_mearth']:>11.4e} "
+            f"{row['m_max_over_m0']:>9.2f} "
             f"{row.get('m_max_rel_S1', float('nan')):>8.3f} "
             f"{row['t_10x_yr']:>10.1f} {row['e_rms_end']:>10.3e} "
             f"{row['v_disp_ms']:>10.1f}")

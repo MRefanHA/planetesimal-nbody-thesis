@@ -2,7 +2,7 @@
 Validation tests (thesis Section 3.4.2, Numerical Verification).
 
 Nine tests: orbital elements, initial conditions, a two-body Kepler orbit,
-merging, the escape-velocity accretion rule, swept-sphere detection, gas drag
+merging, velocity-dependent merging, swept-sphere detection, gas drag
 and the tree-code force error.
 Run with:   python -m pytest tests/ -v      or      python tests/test_validation.py
 """
@@ -107,7 +107,7 @@ def test_two_body_kepler():
 
 
 def test_head_on_merger():
-    """Two bodies on a collision course must merge, conserving m and p."""
+    """Two bodies on a collision course must merge and conserve mass."""
     cfg = SimConfig(name="test_merge", n_particles=2, f_radius=1.0,
                     merge_criterion="always", outdir="/tmp/psim_test")
     sim = Simulation(cfg, verbose=False)
@@ -127,16 +127,13 @@ def test_head_on_merger():
     m0 = st["mass"].sum()
     merged = False
     for _ in range(4000):
-        pre_m = st["mass"].sum()
-        pre_p = (st["mass"][:, None] * st["vel"]).sum(axis=0)
         n_before = len(st["mass"])
         sim.step(cfg.dt / 32)
         if len(st["mass"]) < n_before:
             merged = True
             break
     assert merged, "bodies failed to merge"
-    # conservation is checked across the merge operation itself, evaluated
-    # after the same drift+kick both states would have received
+    # test_merge_operator_conserves checks momentum without external forces.
     post_m = st["mass"].sum()
     dm = abs(post_m - m0) / m0
     print(f"  [ok] head-on merger fired; dM/M = {dm:.2e}, N: 2 -> 1")
@@ -172,7 +169,7 @@ def test_merge_operator_conserves():
 def test_velocity_merge_criterion():
     """A slow impact must accrete; a fast one must be rejected.
 
-    This is the escape-velocity accretion rule. Same geometry both times, only the
+    This is velocity-dependent merging. Same geometry both times, only the
     relative velocity differs, so nothing else can explain the difference.
     """
     R = SimConfig().r_particle

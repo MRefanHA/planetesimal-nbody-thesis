@@ -53,7 +53,7 @@ ACCRETION CRITERION
 Detecting an impact is not the same as accreting it. Two prescriptions are
 available, selected by `cfg.merge_criterion`:
 
-  "always"    Every detected impact merges. This is perfect inelastic merging,
+  "always"    Every detected impact merges. This is perfect merging,
               the standard first-order prescription used by Kokubo & Ida (2000)
               and Wallace & Quinn (2019). Barnes et al. (2009) note that it can
               overestimate growth, because a real impact above the mutual escape
@@ -61,7 +61,7 @@ available, selected by `cfg.merge_criterion`:
               merged body would in any case retain unphysical rotational angular
               momentum.
 
-  "velocity"  Merge only when v_rel < v_esc, where
+  "velocity"  Velocity-dependent merging uses v_rel < v_esc by default, where
 
                   v_esc = sqrt( 2 G (m_1 + m_2) / (R_1 + R_2) )
 

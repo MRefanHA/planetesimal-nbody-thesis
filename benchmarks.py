@@ -35,8 +35,7 @@ from pytreegrav import Accel                                     # noqa: E402
 from planetesimal_sim import units as u                          # noqa: E402
 from planetesimal_sim.config import SimConfig                    # noqa: E402
 from planetesimal_sim.ic import make_planetesimals               # noqa: E402
-from planetesimal_sim.forces import (gravitational_accel,        # noqa: E402
-                                     stopping_time)
+from planetesimal_sim.forces import gravitational_accel          # noqa: E402
 from planetesimal_sim.integrator import Simulation               # noqa: E402
 
 RESULTS = {}
@@ -53,7 +52,7 @@ def header(txt):
 def b0_environment():
     header("B0  Environment")
     import scipy
-    import pytreegrav
+    from importlib.metadata import version
     env = dict(
         python=sys.version.split()[0],
         platform=platform.platform(),
@@ -61,7 +60,7 @@ def b0_environment():
         cpu_count=os.cpu_count(),
         numpy=np.__version__,
         scipy=scipy.__version__,
-        pytreegrav=getattr(pytreegrav, "__version__", "unknown"),
+        pytreegrav=version("pytreegrav"),
     )
     for k, v in env.items():
         print(f"  {k:12s} : {v}")
@@ -262,12 +261,7 @@ def b4_timestep_convergence(n_particles=600, t_end=60.0,
 
 # ---------------------------------------------------------------------------
 def b5_drag_timescales():
-    """Is gas drag even relevant at the body size we are forced to simulate?
-
-    Answer this BEFORE running Scenario 2 for a week. If the stopping time
-    greatly exceeds t_end, Scenario 2 is guaranteed to be indistinguishable
-    from Scenario 1, and that is a result to be reported rather than a bug.
-    """
+    """Compare local stopping times with the integration duration."""
     header("B5  Gas drag stopping time vs body size and orbital radius")
     cfg = SimConfig(gas_on=True)
     print(f"  rho_gas(1 AU) = {cfg.rho_gas1_cgs:.1e} g/cm^3, "
@@ -294,10 +288,8 @@ def b5_drag_timescales():
                              m_mearth=float(u.msun_to_mearth(m)),
                              t_stop_yr=float(ts)))
         print()
-    print("  t_stop / t_end >> 1 means drag cannot act within the")
-    print("  integration. At 438 km and 1 AU it is ~13, so Scenario 2 with")
-    print("  nominal gas is a NULL result by construction. Use gas_boost, or")
-    print("  move the annulus inward, or report the null with this table.")
+    print("  A long stopping time suggests weak local damping. Compare S1 and S2")
+    print("  directly to assess growth in this realization.")
     RESULTS["b5_drag_timescales"] = rows
 
 

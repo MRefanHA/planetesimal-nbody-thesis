@@ -32,8 +32,8 @@ from matplotlib.ticker import ScalarFormatter, NullFormatter, FixedLocator  # no
 from . import units as u                              # noqa: E402
 from .orbits import state_to_elements                 # noqa: E402
 
-LABELS = ["S1: gravity only", "S2: + nebular gas",
-          "S3: + giant planet", "S4: + gas and giant planet"]
+LABELS = ["S1: gravity only", "S2: + gas drag",
+          "S3: + giant planet", "S4: + gas drag and giant planet"]
 COLOURS = ["0.25", "tab:blue", "tab:red", "tab:purple"]
 XTICKS = [0.6, 0.7, 0.8, 1.0, 1.2, 1.6, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5]
 RESONANCES = ((3, 1), (5, 2), (2, 1), (3, 2))
@@ -93,7 +93,15 @@ def main(argv=None):
         order = np.argsort(m[ok])                 # heaviest drawn last, on top
         aa, ee, mm = a[ok][order], e[ok][order], m[ok][order]
         size = 6.0 * (mm / m.min()) ** (2.0 / 3.0)
-        big = mm >= 10.0 * m.min() * (1 - 1e-9)       # protoplanet seeds
+        # The lightest survivor can itself be a merger product.
+        try:
+            with open(os.path.join(run, "config.json"), encoding="utf-8") as fh:
+                m0 = json.load(fh)["m_particle_msun"]
+        except (FileNotFoundError, KeyError):
+            # Legacy snapshot-only folders lack the initial mass.
+            print(f"Warning: {run} uses the lightest survivor as a proxy for initial mass.")
+            m0 = m.min()
+        big = mm >= 10.0 * m0 * (1 - 1e-9)       # protoplanet seeds
         dark = tuple(0.55 * c for c in to_rgba(COLOURS[k])[:3]) + (1.0,)
         ax.scatter(aa[~big], ee[~big], s=size[~big],
                    facecolors=[to_rgba(COLOURS[k], args.fill_alpha)],
@@ -116,7 +124,7 @@ def main(argv=None):
                 ax.axvline(a_res, color="0.6", ls=":", lw=0.8, zorder=1)
         if planet_on:
             ax.axvline(ap_, color="darkorange", lw=1.4, zorder=2)
-            ax.text(ap_ * 1.012, 0.04, f"Giant Planet ({ap_:g} AU)",
+            ax.text(ap_ * 1.012, 0.04, f"Giant planet ({ap_:g} AU)",
                     rotation=90, color="darkorange", fontsize=9,
                     transform=ax.get_xaxis_transform(),
                     ha="left", va="bottom")

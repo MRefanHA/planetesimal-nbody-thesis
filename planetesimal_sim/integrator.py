@@ -31,7 +31,6 @@ from . import forces
 from .collisions import resolve_collisions
 from .config import SimConfig
 from .ic import build_system
-from .runlog import RunLog, find_previous_run
 from .orbits import state_to_elements
 
 

@@ -38,6 +38,7 @@ is in run_info.txt of the folder named in the caption.
 import json
 import os
 import platform
+from importlib.metadata import version
 import subprocess
 import sys
 import time
@@ -93,8 +94,7 @@ def _environment():
     }
     for pkg in ("numpy", "scipy", "matplotlib", "pytreegrav", "numba"):
         try:
-            mod = __import__(pkg)
-            info[pkg] = getattr(mod, "__version__", "unknown")
+            info[pkg] = version(pkg)
         except ImportError:
             info[pkg] = "not installed"
     try:

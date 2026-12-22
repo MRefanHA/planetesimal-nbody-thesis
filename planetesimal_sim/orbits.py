@@ -6,7 +6,6 @@ central star), which is what the orbital elements describe.
 """
 
 import numpy as np
-from .units import G
 
 
 def solve_kepler(M, e, tol=1e-13, itmax=100):

@@ -5,7 +5,7 @@ supervisor_checks.py -- extra diagnostics asked for in the supervisor review
 Every number quoted in the new parts of Chapter IV comes from this script,
 run on the original run folders. Run it yourself to reproduce them:
 
-    python supervisor_checks.py RUN_FOLDER [RUN_FOLDER ...] --fig fig_initial
+    python scripts/supervisor_checks.py RUN_FOLDER [RUN_FOLDER ...] --fig fig_initial
 
 A run folder is one that contains config.json, series.json, checkpoint.npz
 and snapshots/. The script prints a report and, with --fig, draws the
@@ -43,8 +43,8 @@ def load_run(d):
 
 def label(r):
     c = r["cfg"]
-    rule = "perfect" if c["merge_criterion"] == "always" else "velocity"
-    boost = "" if c.get("gas_boost", 1.0) == 1.0 or not c["gas_on"] else f", gas x{c['gas_boost']:g}"
+    rule = "perfect merging" if c["merge_criterion"] == "always" else "velocity-dependent merging"
+    boost = "" if c.get("gas_boost", 1.0) == 1.0 or not c["gas_on"] else f", gas density x{c['gas_boost']:g}"
     return f"{c['name'][:2]} ({rule}{boost})"
 
 
@@ -94,7 +94,7 @@ def main():
     for r in runs:
         z = np.load(r["snaps"][0])
         _, _, _, rr, vv = elements(z)
-        print(f"  {label(r):28s} t={float(z['t']):.0f}  N={len(rr)}  "
+        print(f"  {label(r):49s} t={float(z['t']):.0f}  N={len(rr)}  "
               f"max |dr| = {np.abs(rr - r0).max():.1e} AU   "
               f"max |dv| = {np.abs(vv - v0).max() * AUYR_TO_MS:.1e} m/s   "
               f"Sun offset = {np.linalg.norm(z['star_pos']):.5f} AU")
@@ -104,24 +104,30 @@ def main():
     print("2. FORMATION TIME FOR SEVERAL THRESHOLDS (yr; '-' = not reached)")
     print("=" * 78)
     ks = (2, 5, 10, 20, 50, 100)
-    print("  " + f"{'run':28s}" + "".join(f"{'t' + str(k):>9s}" for k in ks))
+    print("  " + f"{'run':49s}" + "".join(f"{'t' + str(k):>9s}" for k in ks))
     for r in runs:
         vals = [t_threshold(r["series"], k) for k in ks]
-        print("  " + f"{label(r):28s}" + "".join(f"{(f'{v:.0f}' if v is not None else '-'):>9s}" for v in vals))
+        print("  " + f"{label(r):49s}" + "".join(f"{(f'{v:.0f}' if v is not None else '-'):>9s}" for v in vals))
 
     print()
     print("=" * 78)
     print("3. NUMBER OF BODIES WITH m >= 10 m0")
     print("=" * 78)
     for r in runs:
-        m0 = r["cfg"]["m_particle_msun"]
+        # Use the checkpoint's mass unit to avoid shifting the threshold by rounding.
+        m0 = r["cfg"].get("m_particle_msun")
+        if m0 is None:
+            with np.load(r["snaps"][0]) as initial:
+                if float(initial["t"]) != 0:
+                    raise ValueError(f"Missing initial mass for {r['dir']}")
+                m0 = initial["mass"][0]
         mf = r["final"]["mass"]
         big = int((mf >= 10 * m0 * (1 - 1e-9)).sum())
         hist = []
         for f in r["snaps"]:
             z = np.load(f)
             hist.append((float(z["t"]), int((z["mass"] >= 10 * m0 * (1 - 1e-9)).sum())))
-        print(f"  {label(r):28s} end: {big:3d}   (>= 5 m0: {int((mf >= 5*m0*(1-1e-9)).sum()):3d}, "
+        print(f"  {label(r):49s} end: {big:3d}   (>= 5 m0: {int((mf >= 5*m0*(1-1e-9)).sum()):3d}, "
               f">= 50 m0: {int((mf >= 50*m0*(1-1e-9)).sum()):2d})")
         print("      by snapshot: " + ", ".join(f"{t:.0f} yr: {n}" for t, n in hist))
 
@@ -142,7 +148,7 @@ def main():
         erms_in = np.sqrt(np.mean(e[inner] ** 2))
         irms_all = np.sqrt(np.mean(inc[bound] ** 2))
         irms_in = np.sqrt(np.mean(inc[inner] ** 2))
-        print(f"  {label(r):28s} N={len(a)}  a>=5 AU (bound): {far.sum():3d}  "
+        print(f"  {label(r):49s} N={len(a)}  a>=5 AU (bound): {far.sum():3d}  "
               f"unbound (a<0): {unb.sum():3d}  a>50 AU: {a50.sum():3d}  "
               f"[code's 'unbound' = a<0 or a>50: {(~bound).sum()}]")
         print(f"      bound orbits reaching beyond 5 AU yet crossing the ring (Q>5, q<1.05): {cross.sum()}")

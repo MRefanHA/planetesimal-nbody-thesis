@@ -52,9 +52,9 @@ from .orbits import state_to_elements           # noqa: E402
 ORDER = ["S1_gravity_only", "S2_gas", "S3_planet", "S4_gas_planet"]
 LABELS = {
     "S1_gravity_only": "S1: gravity only",
-    "S2_gas": "S2: + nebular gas",
+    "S2_gas": "S2: + gas drag",
     "S3_planet": "S3: + giant planet",
-    "S4_gas_planet": "S4: + gas & giant planet",
+    "S4_gas_planet": "S4: + gas drag and giant planet",
 }
 COLOURS = {
     "S1_gravity_only": "#000000",
@@ -312,8 +312,8 @@ def fig_ae_stacked(runs, path_noext, xlim=(0.5, 1.3), xscale="linear"):
 def fig_impact_stacked(runs, path_noext):
     """v_rel/v_esc at every detected impact, one row per scenario.
 
-    Filled = impacts that merged, outline = all detected impacts. In
-    perfect-merging runs the two coincide.
+    Filled = impacts that merged, outline = all detected impacts. With
+    perfect merging the two coincide.
     """
     nrow = len(runs)
     fig, axes = plt.subplots(nrow, 1, figsize=(6.2, 1.6 * nrow + 0.5),

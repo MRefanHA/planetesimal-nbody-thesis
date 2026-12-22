@@ -9,16 +9,13 @@ It verifies, in order:
   2. That every file is where it should be
   3. That the required packages are installed
   4. That the package imports correctly
-  5. That a 2-second mini-simulation actually runs
-
-Every failure prints the exact command or action that fixes it. Nothing here
-takes more than a few seconds, and it will save you from debugging a
-2,700,000-step production run that was never going to work.
+  5. That a short simulation runs. First use can include Numba compilation.
 
 This file must stay in the PROJECT ROOT, next to run_scenarios.py.
 """
 
 import os
+from importlib.metadata import version
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -84,14 +81,10 @@ REQUIRED = [
     "planetesimal_sim/collisions.py",
     "planetesimal_sim/integrator.py",
     "planetesimal_sim/analysis.py",
+    "planetesimal_sim/runlog.py",
     "tests/test_validation.py",
 ]
-OPTIONAL = [
-    ".vscode/settings.json",
-    ".vscode/launch.json",
-    "README.md",
-    "planetesimal_sim_colab.ipynb",
-]
+OPTIONAL = ["README.md"]
 
 missing = [p for p in REQUIRED if not os.path.exists(os.path.join(ROOT, p))]
 if missing:
@@ -102,9 +95,6 @@ if missing:
     print("  The folder must look EXACTLY like this:")
     print("""
     planetesimal_sim_thesis/
-    |-- .vscode/
-    |   |-- settings.json
-    |   +-- launch.json
     |-- planetesimal_sim/
     |   |-- __init__.py        <- this one is easy to forget
     |   |-- units.py
@@ -114,6 +104,7 @@ if missing:
     |   |-- forces.py
     |   |-- collisions.py
     |   |-- integrator.py
+    |   |-- runlog.py
     |   +-- analysis.py
     |-- tests/
     |   +-- test_validation.py <- must be INSIDE tests/, not in the root
@@ -128,7 +119,7 @@ else:
 for p in OPTIONAL:
     if not os.path.exists(os.path.join(ROOT, p)):
         warn(f"optional file missing: {p}",
-             "not fatal, but VS Code settings / Colab notebook won't be there")
+             "see the repository for setup instructions")
 
 stray = os.path.join(ROOT, "test_validation.py")
 if os.path.exists(stray):
@@ -139,17 +130,10 @@ if os.path.exists(stray):
 # ---------------------------------------------------------------------------
 section("3. Required packages")
 
-NEEDED = {
-    "numpy": "1.24",
-    "scipy": "1.9",
-    "matplotlib": "3.6",
-    "pytreegrav": "1.0",
-}
-for pkg, minver in NEEDED.items():
+for pkg in ("numpy", "scipy", "matplotlib", "pytreegrav"):
     try:
-        mod = __import__(pkg)
-        got = getattr(mod, "__version__", "unknown")
-        ok(f"{pkg} {got}")
+        __import__(pkg)
+        ok(f"{pkg} {version(pkg)}")
     except ImportError:
         fail(f"{pkg} is not installed",
              f'run:  "{sys.executable}" -m pip install -r requirements.txt')
@@ -177,7 +161,6 @@ section("5. Physics smoke test")
 
 if not failures:
     try:
-        from dataclasses import replace
         import tempfile
         import time as _t
 

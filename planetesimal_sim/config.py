@@ -7,7 +7,7 @@ in the written thesis can never drift away from the numbers that were
 actually run.
 """
 
-from dataclasses import dataclass, asdict, field, replace
+from dataclasses import dataclass, asdict, replace
 import numpy as np
 
 from . import units as u
@@ -40,7 +40,7 @@ class SimConfig:
     f_radius: float = 6.0         # radius enhancement factor (K&I 1998, f=6)
     # collision when |r_i - r_j|_min over the step  <  f*(R_i + R_j)
     merge_criterion: str = "velocity"
-    # "always"   : every detected impact merges (perfect inelastic merging).
+    # "always"   : every detected impact merges (perfect merging).
     #              This is the classic prescription and the one whose
     #              limitation Barnes et al. (2009) flag.
     # "velocity" : merge only when v_rel < v_esc of the pair. Impacts above
@@ -78,7 +78,7 @@ class SimConfig:
     a_planet: float = 1.6              # AU  (2:1 interior MMR at 1.008 AU)
     e_planet: float = 0.05
     i_planet: float = 0.0              # rad
-    planet_fixed_orbit: bool = False   # True = planet on a fixed Kepler orbit
+    planet_fixed_orbit: bool = False   # Reserved field. The solver always evolves an enabled giant planet.
 
     # ---------------- output ----------------------------------------------
     outdir: str = "results"
