@@ -31,6 +31,12 @@ impact speed is below their mutual escape speed; in the perfect-merging runs
 every collision merges. Gas drag is quadratic in a minimum-mass solar nebula.
 Chapter III of the thesis gives the full method; Table 3.1 lists every parameter.
 
+All four main scenarios use the same random seed, 20250904
+(`seed` in `planetesimal_sim/config.py`, passed to
+`numpy.random.default_rng` in `planetesimal_sim/ic.py`), so they start
+from identical initial conditions and differ only in the physics switched on.
+Each result is therefore a single realization.
+
 ## Install
 
 Python 3.10–3.12 (numba, used by pytreegrav, may not support newer versions yet).
@@ -64,9 +70,6 @@ python -m planetesimal_sim.analysis results                           # comparis
 python -m planetesimal_sim.analysis_stacked out --runs RUN_S1 RUN_S2 RUN_S3 RUN_S4
 python -m planetesimal_sim.fig_ae_loglog RUN_S1 RUN_S2 RUN_S3 RUN_S4 --out fig_ae
 python scripts/supervisor_checks.py RUN_S1 RUN_S2 RUN_S3 RUN_S4 --fig fig_initial
-
-# Chapter II and III schematic figures
-python make_thesis_figures.py --outdir figures
 ```
 
 Each run writes a time-stamped folder `results/YYYY-MM-DD_HHMMSS_<scenario>/`
@@ -97,7 +100,6 @@ run_scenarios.py           production driver
 benchmarks.py              benchmarks B0-B5 (Chapter III)
 inspect_run.py             finds jumps in a finished run
 check_setup.py             environment check
-make_thesis_figures.py     schematic figures of Chapters II-III
 logs/                      benchmark and validation output from the thesis machine
 ```
 
