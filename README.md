@@ -1,114 +1,141 @@
-# planetesimal_sim
+# Planetesimal growth near 1 AU
 
-Tree-code N-body simulation of protoplanet formation from a swarm of 2,000
-planetesimals near 1 AU, written for the undergraduate thesis
+This Python N-body simulation follows **2,000 equal-mass planetesimals** in a ring from **0.95 to 1.05 AU** around a solar-mass star for **20,000 years**. It compares how gas drag and a giant planet affect the formation of a protoplanet seed.
 
-> **N-Body Simulation of Protoplanet Formation with Nebular Gas Drag and a Giant Planet**
-> Muhammad Refan Haisar Abhiyasa, Institut Teknologi Sumatera (ITERA), 2026.
+Undergraduate thesis by Muhammad Refan Haisar Abhiyasa, Institut Teknologi Sumatera (ITERA), 2026.
 
-Four scenarios start from identical initial conditions and differ only in the
-physics that is switched on:
+*N-Body Simulation of Protoplanet Formation with Nebular Gas Drag and a Giant Planet*
 
-| Scenario | Gas drag | Giant planet (1 M_J at 1.6 AU) |
-|---|---|---|
-| S1 `S1_gravity_only` | no | no |
-| S2 `S2_gas` | yes | no |
-| S3 `S3_planet` | no | yes |
-| S4 `S4_gas_planet` | yes | yes |
+## Results
 
-Two sets of extra runs were made: perfect merging (all four scenarios) and
-20 times the nominal gas density (S2 and S4).
+Let **m₀** be the initial mass of one planetesimal. A **protoplanet seed** is a body that reaches at least **10 m₀**. The seed time is the first recorded time the largest body meets this threshold. Diagnostics are normally sampled every 100 yr, so the reported times are estimates.
 
-## Method in one paragraph
+| Run | First protoplanet seed | Largest mass at 20,000 yr |
+|---|---:|---:|
+| S1 · Gravity only | 2,600 yr | 113 × m₀ |
+| S2 · Gas drag | 1,300 yr | 48 × m₀ |
+| S3 · Giant planet | No seed | 4 × m₀ |
+| S4 · Gas drag and giant planet | No seed | 5 × m₀ |
+| S4 · Gas drag at 20× nominal gas density and giant planet | 3,000 yr | 417 × m₀ |
 
-Mutual gravity between planetesimals is computed with a Barnes–Hut tree
-([pytreegrav](https://github.com/mikegrudic/pytreegrav), opening angle θ = 0.5);
-the star and the giant planet are added by direct summation. Orbits are
-advanced with a fixed-step leapfrog (kick–drift–kick, 128 steps per orbit at
-the inner edge). Collisions are found with a swept-sphere test over each step,
-with radii enlarged by f = 6. In the main runs two bodies merge only when their
-impact speed is below their mutual escape speed; in the perfect-merging runs
-every collision merges. Gas drag is quadratic in a minimum-mass solar nebula.
-Chapter III of the thesis gives the full method; Table 3.1 lists every parameter.
+All five rows use **velocity-dependent merging**. S2 reached the threshold earlier than S1, yet S1 ended with the larger body. In S4, a protoplanet seed appeared only in the higher-density run. The growth histories show behavior consistent with runaway growth in a single realization. A multi-seed study would be needed to measure variation across initial conditions.
 
-All four main scenarios use the same random seed, 20250904
-(`seed` in `planetesimal_sim/config.py`, passed to
-`numpy.random.default_rng` in `planetesimal_sim/ic.py`), so they start
-from identical initial conditions and differ only in the physics switched on.
-Each result is therefore a single realization.
+## Run from a fresh clone
 
-## Install
+### 1. Clone the repository
 
-Python 3.10–3.12 (numba, used by pytreegrav, may not support newer versions yet).
+Install Git and Python 3.12. The reference environment used Python 3.12.6 on Windows. Run all commands from the repository root after cloning.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python check_setup.py              # checks files and packages, runs a 2 s simulation
-python tests/test_validation.py    # 9 validation tests, about 1 minute
+```sh
+git clone https://github.com/MRefanHA/planetesimal-nbody-thesis.git
+cd planetesimal-nbody-thesis
 ```
 
-## Reproduce the thesis
+### 2. Create and activate a virtual environment
 
-```bash
-# Chapter III: benchmarks (timestep convergence, tree vs direct, opening angle, drag)
-python benchmarks.py --quick       # about 40 s
-python benchmarks.py               # adds the timestep convergence test, about 6 min
+**Windows PowerShell**
 
-# the four main scenarios; the dry run shows they differ only in gas and planet
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**macOS or Linux**
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install and verify the dependencies
+
+```sh
+python -m pip install -r requirements.txt
+python -m pip check
+python -m pip show pytreegrav
+```
+
+The pinned reference environment uses **pytreegrav 1.4.0** on Python 3.12.6. The original run logs recorded the pytreegrav version as `unknown`, so 1.4.0 is the version in the current thesis environment, not a confirmed historical run version. Check the `Version` line in the last command's output.
+
+### 4. Check the setup and validate the model
+
+```sh
+python check_setup.py
+python tests/test_validation.py
 python run_scenarios.py --all --dry-run
-python run_scenarios.py --all                         # several hours per scenario
+```
 
-# extra runs
-python run_scenarios.py --all --merge-criterion always            # perfect merging
-python run_scenarios.py --scenario S2_gas --gas-boost 20          # 20x gas density
-python run_scenarios.py --scenario S4_gas_planet --gas-boost 20
+The setup check runs a short simulation. Numba compilation can take time on the first run. Look for `Setup is good.` and `All validation tests passed.` The dry run prints the four configurations without integrating them. Only `gas_on` and `planet_on` should differ across the four main scenarios, apart from their names.
 
-# Chapter IV figures and tables (give the run folders, see below)
-python -m planetesimal_sim.analysis results                           # comparison table
-python -m planetesimal_sim.analysis_stacked out --runs RUN_S1 RUN_S2 RUN_S3 RUN_S4
+### 5. Run the four main scenarios
+
+```sh
+python run_scenarios.py --all --outdir results/main
+```
+
+Allow several hours per scenario, depending on hardware. To run one scenario, replace `--all` with `--scenario S1_gravity_only` or another ID from the table.
+
+| Scenario ID | Gas drag | Giant planet |
+|---|---|---|
+| `S1_gravity_only` | Off | Off |
+| `S2_gas` | On | Off |
+| `S3_planet` | Off | On |
+| `S4_gas_planet` | On | On |
+
+Each run creates a timestamped folder under its output directory. Before resuming, back up the interrupted run and check its `parameters.json`. Repeat the original command with `--resume` and the same settings. The runner selects the newest checkpoint by scenario name, so keep different experiments in separate output directories.
+
+### 6. Run the additional experiments
+
+**Perfect merging** accepts every detected impact in all four scenarios.
+
+```sh
+python run_scenarios.py --all --merge-criterion always --outdir results/perfect
+```
+
+**Higher gas density** multiplies the nominal gas density by 20 in S2 and S4 and uses velocity-dependent merging.
+
+```sh
+python run_scenarios.py --scenario S2_gas --gas-boost 20 --outdir results/gas20
+python run_scenarios.py --scenario S4_gas_planet --gas-boost 20 --outdir results/gas20
+```
+
+### 7. Generate the comparison table and figures
+
+```sh
+python -m planetesimal_sim.analysis results/main --list
+python -m planetesimal_sim.analysis results/main
+python -m planetesimal_sim.analysis_stacked results/main
+```
+
+The first command lists the runs. The other commands select the newest available run per scenario and write timestamped analysis and figure folders. Check that the final time in each `series.json` rounds to 20,000 yr before quoting the comparison. For the mass ratios above, divide the final `m_max_mearth` by its first value in the same series. The `Mmax/S1` column uses the final S1 mass as the denominator. Repeat with `results/perfect` or `results/gas20` for the additional experiments.
+
+For the following commands, replace `RUN_S1` through `RUN_S4` with the full paths to the four timestamped run folders, in order. Quote paths containing spaces.
+
+```sh
 python -m planetesimal_sim.fig_ae_loglog RUN_S1 RUN_S2 RUN_S3 RUN_S4 --out fig_ae
 python scripts/supervisor_checks.py RUN_S1 RUN_S2 RUN_S3 RUN_S4 --fig fig_initial
+python inspect_run.py RUN_S1
 ```
 
-Each run writes a time-stamped folder `results/YYYY-MM-DD_HHMMSS_<scenario>/`
-holding `config.json`, `series.json` (diagnostics every 100 yr),
-`collisions.json` (every impact), `initial_conditions.npz`, `snapshots/`,
-`checkpoint.npz` and a readable `run_info.txt`. Long runs can be stopped and
-continued with `--resume`. `inspect_run.py RUN_FOLDER` looks for sudden jumps
-in a finished run and lists the impacts around them.
+The first command plots eccentricity against semimajor axis. The second compares the initial swarms, reports growth thresholds and counts, and plots the initial distributions. The third inspects abrupt changes and nearby impacts.
 
-## Repository layout
+## Numerical method and reproducibility
 
-```
-planetesimal_sim/          the simulation package
-  units.py                 unit system (AU, solar mass, yr; G = 4 pi^2) and conversions
-  config.py                every parameter (Table 3.1) and the four scenarios
-  ic.py                    initial conditions
-  orbits.py                orbital elements <-> positions and velocities
-  forces.py                star, tree gravity, giant planet, gas drag
-  collisions.py            swept-sphere collision detection and merging
-  integrator.py            leapfrog driver, diagnostics, checkpoints
-  runlog.py                time-stamped run folders and run_info.txt
-  analysis.py              comparison table and first-look figures
-  analysis_stacked.py      stacked time-series and impact-speed figures (Chapter IV)
-  fig_ae_loglog.py         eccentricity vs semi-major axis figures (Chapter IV)
-tests/test_validation.py   validation tests
-scripts/supervisor_checks.py  extra diagnostics added during the thesis revision
-run_scenarios.py           production driver
-benchmarks.py              benchmarks B0-B5 (Chapter III)
-inspect_run.py             finds jumps in a finished run
-check_setup.py             environment check
-logs/                      benchmark and validation output from the thesis machine
+- **Initial conditions.** The random seed is `20250904`. Both [SimConfig.seed](planetesimal_sim/config.py) and the [--seed argument](run_scenarios.py) set this default. [make_planetesimals](planetesimal_sim/ic.py) calls `np.random.default_rng(cfg.seed)`. The four main scenarios use the same initial swarm relative to the star.
+- **Gravity.** [pytreegrav](https://github.com/mikegrudic/pytreegrav) computes mutual gravity with a Barnes–Hut tree at opening angle θ = 0.5. The [benchmark](logs/benchmarks_quick.log) measured a median relative force error of **7.4 × 10⁻⁴** against direct summation for the mutual forces. The code evaluates interactions with the star and giant planet directly.
+- **Integration.** A kick–drift–kick leapfrog advances the system by approximately **0.00723 yr** per step, or 128 steps per orbit at 0.95 AU.
+- **Collisions.** A swept-sphere test uses collision radii enlarged by **f = 6**. Velocity-dependent merging requires the relative impact speed to be strictly below the mutual escape velocity calculated from the physical radii. The code records rejected impacts without simulating fragmentation. The enlarged radii affect growth timescales.
+- **Gas drag and giant planet.** Gas drag is quadratic in velocity relative to the gas. The giant planet has one Jupiter mass, an initial semimajor axis of 1.6 AU and an initial eccentricity of 0.05.
+
+To reproduce the numerical benchmarks, choose the quick run or the full run. The full run includes the B4 timestep convergence test.
+
+```sh
+python benchmarks.py --quick --out benchmarks_quick.json
+python benchmarks.py --out benchmarks.json
 ```
 
-## Simulation output
+## Output and citation
 
-The run folders (about 20 MB for the four main runs, more for the extra runs)
-are not stored in this repository. They are available from the author on
-request.
+Each run folder contains `config.json`, `environment.txt`, `initial_conditions.npz`, `series.json`, `collisions.json`, `snapshots/`, `checkpoint.npz` and `run_info.txt`. Analysis appends a record to `analyses.txt` in each input folder. The repository includes [benchmark and validation logs](logs/). Full simulation outputs are available from the author on request.
 
-## Licence
-
-MIT, see `LICENSE`. If you use the code, please cite the thesis (see `CITATION.cff`).
+See the [VS Code guide](docs/SETUP_VSCODE.md) for editor setup and [CITATION.cff](CITATION.cff) for citation details. The code is released under the [MIT License](LICENSE).

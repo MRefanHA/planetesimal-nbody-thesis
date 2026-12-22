@@ -1,4 +1,7 @@
-numpy>=1.24
-scipy>=1.9
-matplotlib>=3.6
-pytreegrav>=1.1
+# Reference environment: CPython 3.12.6 on Windows
+numpy==2.5.2
+scipy==1.18.1
+matplotlib==3.11.1
+pytreegrav==1.4.0
+numba==0.67.0
+llvmlite==0.49.0
